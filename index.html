@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EgmIoT Timezone Settlement</title>
+    <style>
+      :root {
+        --primary: #1fa29a;
+        --primary-dark: #1a7f80;
+        --primary-light: #2ca8a7;
+        --accent: #f2c927;
+        --danger: #ff3a3a;
+        --bg: #efefef;
+        --line: #c8c8c8;
+        --text: #178890;
+        --muted: #7d8a8a;
+        --white: #fff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", "Noto Sans TC", sans-serif;
+        background: #ececec;
+        color: #173b3c;
+      }
+
+      .page {
+        width: 100%;
+        min-height: 100vh;
+        padding: 18px 24px 40px;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 28px;
+      }
+
+      .logo {
+        height: 48px;
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .limited {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 42px;
+        background: var(--danger);
+        color: var(--white);
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.05;
+        font-weight: 700;
+      }
+
+      .menu {
+        width: 36px;
+        height: 28px;
+        position: relative;
+      }
+
+      .menu span {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary);
+        border-radius: 999px;
+      }
+
+      .menu span:nth-child(1) {
+        top: 0;
+      }
+
+      .menu span:nth-child(2) {
+        top: 12px;
+      }
+
+      .menu span:nth-child(3) {
+        bottom: 0;
+      }
+
+      .marquee {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #ead8a4;
+        color: #38332c;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 14px;
+        margin-bottom: 18px;
+      }
+
+      .notice-icon,
+      .search-icon-img,
+      .metric-icon-img {
+        display: block;
+        width: 22px;
+        height: 22px;
+      }
+
+      .notice-icon {
+        width: 24px;
+        height: 24px;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-left: 18px;
+      }
+
+      .tab {
+        min-width: 122px;
+        text-align: center;
+        padding: 14px 18px 13px;
+        border-radius: 10px 10px 0 0;
+        font-size: 16px;
+        border: 2px solid var(--primary-dark);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .tab.active {
+        background: var(--primary-dark);
+        color: var(--white);
+      }
+
+      .tab:not(.active) {
+        background: var(--bg);
+        color: var(--primary-dark);
+      }
+
+      .summary-panel {
+        position: relative;
+        background: var(--primary-dark);
+        border-radius: 0 14px 14px 14px;
+        padding: 18px 22px 16px;
+        color: var(--white);
+      }
+
+      .bookmark {
+        position: absolute;
+        right: 16px;
+        top: 0;
+        width: 14px;
+        height: 30px;
+        background: #2b51ff;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .metric {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .metric-icon {
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+      }
+
+      .metric-icon-img {
+        width: 28px;
+        height: 28px;
+        filter: brightness(0) invert(1);
+      }
+
+      .metric-label {
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        line-height: 1.1;
+      }
+
+      .metric-value {
+        color: #fff3a6;
+        font-size: 16px;
+        font-weight: 700;
+        margin-top: 3px;
+        line-height: 1.1;
+      }
+
+      .summary-tools {
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .timezone-box {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-end;
+      }
+
+      .timezone-box label {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.85);
+      }
+
+      .timezone-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      select {
+        font: inherit;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--white);
+        min-width: 170px;
+      }
+
+      option {
+        color: #222;
+      }
+
+      .info {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.18);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        cursor: help;
+        position: relative;
+      }
+
+      .info:hover::after {
+        content: attr(data-tip);
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        width: 290px;
+        background: #173c3d;
+        color: var(--white);
+        padding: 12px;
+        border-radius: 10px;
+        line-height: 1.55;
+        font-size: 12px;
+        z-index: 20;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      }
+
+      .update-row {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 14px;
+        padding: 22px 10px 14px;
+      }
+
+      .refresh {
+        width: 18px;
+        height: 18px;
+        border: 2px solid #09af52;
+        border-radius: 50%;
+        position: relative;
+      }
+
+      .refresh::after {
+        content: "";
+        position: absolute;
+        right: -3px;
+        top: -2px;
+        width: 6px;
+        height: 6px;
+        border-top: 2px solid #09af52;
+        border-right: 2px solid #09af52;
+        transform: rotate(35deg);
+      }
+
+      .search-box {
+        height: 48px;
+        border: 1px solid #b9b9b9;
+        border-radius: 6px;
+        background: #e9e9e9;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 14px;
+        margin-bottom: 18px;
+      }
+
+      .search-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+      }
+
+      .search-box input {
+        border: 0;
+        background: transparent;
+        font-size: 18px;
+        width: 100%;
+        outline: none;
+        color: #5a5a5a;
+      }
+
+      .list-header {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 0.8fr 0.9fr 1.1fr;
+        gap: 12px;
+        align-items: center;
+        background: var(--primary-light);
+        color: var(--white);
+        border-radius: 6px;
+        padding: 12px 20px;
+        margin-bottom: 2px;
+      }
+
+      .list-header .header-cell {
+        text-align: center;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      .list {
+        background: transparent;
+      }
+
+      .store-row {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 0.8fr 0.9fr 1.1fr;
+        gap: 12px;
+        align-items: center;
+        min-height: 98px;
+        border-bottom: 1px solid var(--line);
+        padding: 14px 12px;
+      }
+
+      .store-main {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+
+      .avatar {
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        color: var(--white);
+        font-size: 18px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+      }
+
+      .store-name {
+        font-size: 18px;
+        color: var(--text);
+        margin-bottom: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .sub {
+        font-size: 13px;
+        color: var(--text);
+        line-height: 1.45;
+      }
+
+      .cell {
+        text-align: center;
+        color: var(--text);
+        font-size: 16px;
+      }
+
+      .cell .small {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      .tag-column {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        padding: 5px 9px;
+        border-radius: 999px;
+        background: rgba(31, 162, 154, 0.1);
+        color: var(--primary-dark);
+        font-size: 12px;
+      }
+
+      .flag {
+        justify-self: center;
+        width: 14px;
+        height: 28px;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+        background: #9d9d9d;
+      }
+
+      .flag.active {
+        background: #ff1f2f;
+      }
+
+      .float-button {
+        position: fixed;
+        right: 28px;
+        bottom: 22px;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--danger);
+        color: var(--white);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        font-weight: 300;
+        box-shadow: 0 10px 24px rgba(255, 58, 58, 0.3);
+      }
+
+      .business-note {
+        margin: 10px 0 18px;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: right;
+      }
+
+      .tag-bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        overflow-x: auto;
+        padding: 0 0 12px;
+        margin-bottom: 6px;
+      }
+
+      .assign-panel {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        border: 1px dashed #96b8b8;
+        border-radius: 10px;
+        color: #5d7272;
+        font-size: 13px;
+      }
+
+      .assign-panel.active {
+        display: flex;
+      }
+
+      .tag-chip {
+        border: 1px solid var(--primary);
+        background: transparent;
+        color: var(--primary-dark);
+        padding: 7px 12px;
+        border-radius: 999px;
+        white-space: nowrap;
+        cursor: pointer;
+        font-size: 13px;
+      }
+
+      .tag-chip.active {
+        background: var(--primary);
+        color: var(--white);
+      }
+
+      .tag-chip.add {
+        border-style: dashed;
+      }
+
+      .tag-chip.action {
+        border-color: #8da4a4;
+        color: #5d7272;
+      }
+
+      .tag-chip.primary-action {
+        background: var(--primary);
+        color: var(--white);
+      }
+
+      .tag-menu {
+        display: none;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: -2px 0 12px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(31, 162, 154, 0.08);
+        color: #5d7272;
+        font-size: 13px;
+      }
+
+      .tag-menu.active {
+        display: flex;
+      }
+
+      .store-row.assigning {
+        grid-template-columns: 42px 1.3fr 1fr 0.8fr 0.9fr 1.1fr;
+      }
+
+      .store-select {
+        display: none;
+        justify-content: center;
+      }
+
+      .store-row.assigning .store-select {
+        display: flex;
+      }
+
+      .store-select input {
+        width: 18px;
+        height: 18px;
+      }
+
+      @media (max-width: 1200px) {
+        .summary-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .summary-tools {
+          justify-self: start;
+        }
+
+        .list-header,
+        .store-row {
+          grid-template-columns: 1.6fr 1fr 1fr 1fr;
+        }
+
+        .list-header .header-cell:last-child,
+        .store-row > :last-child {
+          display: none;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .page {
+          padding: 14px 12px 32px;
+        }
+
+        .tabs {
+          margin-left: 8px;
+        }
+
+        .summary-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .timezone-box {
+          align-items: flex-start;
+        }
+
+        .list-header {
+          display: none;
+        }
+
+        .store-row {
+          grid-template-columns: 1fr;
+          gap: 10px;
+          background: rgba(255, 255, 255, 0.3);
+          border-radius: 10px;
+          margin-bottom: 10px;
+          border: 1px solid #d5d5d5;
+        }
+
+        .cell,
+        .tag-column {
+          text-align: left;
+          justify-content: flex-start;
+        }
+
+        .flag {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <img
+          class="logo"
+          src="./assets/icons/LOGO.svg"
+          alt="Cash Cloud"
+        />
+        <div class="header-right">
+          <div class="limited">限時<br />優惠</div>
+          <div class="menu" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+      </header>
+
+      <section class="marquee">
+        <img
+          class="notice-icon"
+          src="./assets/icons/marquee.svg"
+          alt=""
+        />
+        <span>
+          這是依照既有首頁版型改寫的本地概念頁。新增重點是「時區篩選 + 營業日顯示 + 店家結帳時間提示」，
+          其他畫面節奏盡量貼近原本 Cash Cloud 首頁。
+        </span>
+      </section>
+
+      <section class="tabs">
+        <div class="tab active" id="tab-revenue">營 收</div>
+        <div class="tab" id="tab-profit">毛 利</div>
+      </section>
+
+      <section class="summary-panel">
+        <div class="bookmark"></div>
+        <div class="summary-grid">
+          <div class="metric">
+            <div class="metric-icon">
+              <img
+                class="metric-icon-img"
+                src="./assets/icons/money.svg"
+                alt=""
+              />
+            </div>
+            <div>
+              <div class="metric-label">今日營收 ▼</div>
+              <div class="metric-value" id="metric-revenue">$ 0</div>
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-icon">
+              <img
+                class="metric-icon-img"
+                src="./assets/icons/cash-box.svg"
+                alt=""
+              />
+            </div>
+            <div>
+              <div class="metric-label">今日毛利 ▼</div>
+              <div class="metric-value" id="metric-profit">$ 0</div>
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-icon">
+              <img
+                class="metric-icon-img"
+                src="./assets/icons/product-sm.svg"
+                alt=""
+              />
+            </div>
+            <div>
+              <div class="metric-label">今日出貨數量 ▼</div>
+              <div class="metric-value" id="metric-shipments">0</div>
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-icon">
+              <img
+                class="metric-icon-img"
+                src="./assets/icons/coin.svg"
+                alt=""
+              />
+            </div>
+            <div>
+              <div class="metric-label">今日兌幣量 ▼</div>
+              <div class="metric-value" id="metric-coins">0 枚</div>
+            </div>
+          </div>
+
+          <div class="summary-tools">
+            <div class="timezone-box">
+              <label for="timezone-select">時區篩選 / Timezone Filter</label>
+              <div class="timezone-row">
+                <select id="timezone-select"></select>
+                <span
+                  class="info"
+                  data-tip="首頁總帳與清單現在只看單一時區店家，避免把不同時區的今天混在一起。日期顯示統一用營業日，單店層級才揭露結帳時間，例如每日 02:00 結帳。"
+                >
+                  i
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="update-row">
+        <span id="business-date-note"></span>
+        <span>|</span>
+        <span id="update-time"></span>
+        <span class="refresh" aria-hidden="true"></span>
+      </div>
+
+      <label class="search-box">
+        <span class="search-icon">
+          <img
+            class="search-icon-img"
+            src="./assets/icons/magnifier.svg"
+            alt=""
+          />
+        </span>
+        <input id="search-input" type="text" placeholder="搜尋店名" />
+      </label>
+
+      <div class="business-note" id="timezone-summary-note"></div>
+
+      <section class="tag-bar" id="tag-bar"></section>
+      <section class="tag-menu" id="tag-menu"></section>
+      <section class="assign-panel" id="assign-panel"></section>
+
+      <section class="list-header">
+        <div class="header-cell">店家名稱<br />營收</div>
+        <div class="header-cell">毛利<br />毛利率</div>
+        <div class="header-cell" id="meta-header" style="cursor: pointer;">標籤</div>
+        <div class="header-cell">&nbsp;</div>
+        <div class="header-cell">&nbsp;</div>
+      </section>
+
+      <section class="list" id="store-list"></section>
+
+      <div class="float-button">+</div>
+    </main>
+
+    <script>
+      const stores = [
+        {
+          storeId: "tw-001",
+          storeName: "寶凱研一",
+          initials: "寶凱",
+          color: "#ee86d4",
+          currency: "TWD",
+          timeZoneId: "Asia/Taipei",
+          timeZoneOffset: "UTC+8",
+          settingHour: "00:00",
+          businessTagId: "north",
+          bookmark: "gray",
+          businessDates: [
+            { date: "2026-03-10", revenue: 0, profit: 0, shipments: 0, coins: 0 },
+            { date: "2026-03-11", revenue: 0, profit: 0, shipments: 0, coins: 0 },
+            { date: "2026-03-12", revenue: 0, profit: 0, shipments: 0, coins: 0 }
+          ]
+        },
+        {
+          storeId: "tw-002",
+          storeName: "優品-九如店",
+          initials: "優品",
+          color: "#36c0dc",
+          currency: "TWD",
+          timeZoneId: "Asia/Taipei",
+          timeZoneOffset: "UTC+8",
+          settingHour: "02:00",
+          businessTagId: "night",
+          bookmark: "blue",
+          businessDates: [
+            { date: "2026-03-10", revenue: 15300, profit: 15300, shipments: 174, coins: 65 },
+            { date: "2026-03-11", revenue: 16720, profit: 16720, shipments: 186, coins: 72 },
+            { date: "2026-03-12", revenue: 17370, profit: 17370, shipments: 200, coins: 110 }
+          ]
+        },
+        {
+          storeId: "tw-003",
+          storeName: "興中226-1",
+          initials: "興中",
+          color: "#7cc612",
+          currency: "TWD",
+          timeZoneId: "Asia/Taipei",
+          timeZoneOffset: "UTC+8",
+          settingHour: "00:00",
+          businessTagId: "north",
+          bookmark: "gray",
+          businessDates: [
+            { date: "2026-03-10", revenue: 0, profit: 0, shipments: 0, coins: 0 },
+            { date: "2026-03-11", revenue: 0, profit: 0, shipments: 0, coins: 0 },
+            { date: "2026-03-12", revenue: 0, profit: 0, shipments: 0, coins: 0 }
+          ]
+        },
+        {
+          storeId: "tw-004",
+          storeName: "廣東路8號",
+          initials: "廣東",
+          color: "#5b2a69",
+          currency: "TWD",
+          timeZoneId: "Asia/Taipei",
+          timeZoneOffset: "UTC+8",
+          settingHour: "02:00",
+          businessTagId: "night",
+          bookmark: "red",
+          businessDates: [
+            { date: "2026-03-10", revenue: 0, profit: 0, shipments: 0, coins: 0 },
+            { date: "2026-03-11", revenue: 0, profit: 0, shipments: 0, coins: 0 },
+            { date: "2026-03-12", revenue: 0, profit: 0, shipments: 0, coins: 0 }
+          ]
+        },
+        {
+          storeId: "jp-001",
+          storeName: "東京秋葉原店",
+          initials: "秋葉",
+          color: "#f2994a",
+          currency: "JPY",
+          timeZoneId: "Asia/Tokyo",
+          timeZoneOffset: "UTC+9",
+          settingHour: "00:00",
+          businessTagId: "",
+          bookmark: "gray",
+          businessDates: [
+            { date: "2026-03-10", revenue: 625000, profit: 239400, shipments: 320, coins: 150 },
+            { date: "2026-03-11", revenue: 618000, profit: 231600, shipments: 311, coins: 143 },
+            { date: "2026-03-12", revenue: 606000, profit: 226100, shipments: 305, coins: 139 }
+          ]
+        },
+        {
+          storeId: "us-001",
+          storeName: "LA Little Tokyo",
+          initials: "LA",
+          color: "#4d7cff",
+          currency: "USD",
+          timeZoneId: "America/Los_Angeles",
+          timeZoneOffset: "UTC-8",
+          settingHour: "02:00",
+          businessTagId: "",
+          bookmark: "gray",
+          businessDates: [
+            { date: "2026-03-10", revenue: 5100, profit: 1680, shipments: 74, coins: 21 },
+            { date: "2026-03-11", revenue: 5600, profit: 1880, shipments: 79, coins: 26 },
+            { date: "2026-03-12", revenue: 5900, profit: 1980, shipments: 84, coins: 29 }
+          ]
+        }
+      ];
+
+      const timezoneOptions = [
+        { value: "Asia/Taipei", label: "Asia/Taipei (UTC+8)" },
+        { value: "Asia/Tokyo", label: "Asia/Tokyo (UTC+9)" },
+        { value: "America/Los_Angeles", label: "America/Los_Angeles (UTC-8)" }
+      ];
+
+      const timezoneSelect = document.getElementById("timezone-select");
+      const storeList = document.getElementById("store-list");
+      const tagBar = document.getElementById("tag-bar");
+      const tagMenu = document.getElementById("tag-menu");
+      const assignPanel = document.getElementById("assign-panel");
+      const searchInput = document.getElementById("search-input");
+      const updateTimeEl = document.getElementById("update-time");
+      const businessDateNoteEl = document.getElementById("business-date-note");
+      const timezoneSummaryNoteEl = document.getElementById("timezone-summary-note");
+      const metaHeader = document.getElementById("meta-header");
+      const metricRevenue = document.getElementById("metric-revenue");
+      const metricProfit = document.getElementById("metric-profit");
+      const metricShipments = document.getElementById("metric-shipments");
+      const metricCoins = document.getElementById("metric-coins");
+      const tabRevenue = document.getElementById("tab-revenue");
+      const tabProfit = document.getElementById("tab-profit");
+
+      let selectedTimezone = "Asia/Taipei";
+      let selectedTab = "revenue";
+      let storeMetaDisplayMode = "tag";
+      let selectedBusinessTag = "all";
+      let assignMode = false;
+      let tagMenuVisible = false;
+      const selectedStoreIdsForAssign = new Set();
+      const businessTags = [
+        { id: "all", name: "全部" },
+        { id: "untagged", name: "未分類" },
+        { id: "north", name: "北區" },
+        { id: "night", name: "夜間店" }
+      ];
+
+      function getEditableTags() {
+        return businessTags.filter((tag) => !["all", "untagged"].includes(tag.id));
+      }
+
+      function formatMoney(currency, value) {
+        try {
+          return new Intl.NumberFormat("zh-TW", {
+            style: "currency",
+            currency,
+            maximumFractionDigits: 0
+          }).format(value);
+        } catch (_) {
+          return `${currency} ${Number(value).toLocaleString("zh-TW")}`;
+        }
+      }
+
+      function getFilteredStores() {
+        const keyword = searchInput.value.trim();
+        if (assignMode) {
+          return stores.filter((store) => {
+            const matchKeyword = !keyword || store.storeName.includes(keyword);
+            return !store.businessTagId && matchKeyword;
+          });
+        }
+
+        return stores.filter((store) => {
+          const matchKeyword = !keyword || store.storeName.includes(keyword);
+          const matchBusinessTag =
+            selectedBusinessTag === "all"
+              ? true
+              : selectedBusinessTag === "untagged"
+                ? !store.businessTagId
+                : store.businessTagId === selectedBusinessTag;
+          return matchKeyword && matchBusinessTag;
+        });
+      }
+
+      function getSummaryStores() {
+        return stores.filter((store) => store.timeZoneId === selectedTimezone);
+      }
+
+      function latestEntry(store) {
+        return store.businessDates[store.businessDates.length - 1];
+      }
+
+      function getUnassignedStores() {
+        return stores.filter((store) => !store.businessTagId);
+      }
+
+      function toggleAssignMode() {
+        if (["all", "untagged"].includes(selectedBusinessTag)) {
+          window.alert("請先選擇一個實際分業籤，再執行指派。");
+          return;
+        }
+
+        const untaggedStores = getUnassignedStores();
+        if (untaggedStores.length === 0) {
+          window.alert("目前沒有未分類店家可指派。");
+          return;
+        }
+
+        assignMode = !assignMode;
+        if (!assignMode) {
+          selectedStoreIdsForAssign.clear();
+        } else {
+          tagMenuVisible = false;
+        }
+        render();
+      }
+
+      function deleteCurrentTag() {
+        if (["all", "untagged"].includes(selectedBusinessTag)) {
+          window.alert("「全部」與「未分類」不能刪除。");
+          return;
+        }
+
+        const tagIndex = businessTags.findIndex((tag) => tag.id === selectedBusinessTag);
+        if (tagIndex === -1) return;
+
+        const targetTag = businessTags[tagIndex];
+        const confirmed = window.confirm(
+          `確定刪除分類「${targetTag.name}」嗎？該分類下的店家會回到未分類。`
+        );
+        if (!confirmed) return;
+
+        stores.forEach((store) => {
+          if (store.businessTagId === selectedBusinessTag) {
+            store.businessTagId = "";
+          }
+        });
+
+        businessTags.splice(tagIndex, 1);
+        selectedBusinessTag = "all";
+        tagMenuVisible = false;
+        assignMode = false;
+        selectedStoreIdsForAssign.clear();
+        render();
+      }
+
+      function bindLongPress(button, tagId) {
+        if (["all", "untagged"].includes(tagId)) {
+          button.addEventListener("click", () => {
+            tagMenuVisible = false;
+            assignMode = false;
+            selectedStoreIdsForAssign.clear();
+            selectedBusinessTag = tagId;
+            render();
+          });
+          return;
+        }
+
+        let pressTimer = null;
+        let longPressed = false;
+
+        const start = () => {
+          longPressed = false;
+          clearTimeout(pressTimer);
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            selectedBusinessTag = tagId;
+            tagMenuVisible = true;
+            render();
+          }, 550);
+        };
+
+        const cancel = () => {
+          clearTimeout(pressTimer);
+        };
+
+        button.addEventListener("mousedown", start);
+        button.addEventListener("touchstart", start, { passive: true });
+        button.addEventListener("mouseup", cancel);
+        button.addEventListener("mouseleave", cancel);
+        button.addEventListener("touchend", cancel);
+        button.addEventListener("touchcancel", cancel);
+
+        button.addEventListener("click", (event) => {
+          if (longPressed) {
+            event.preventDefault();
+            event.stopPropagation();
+            longPressed = false;
+            return;
+          }
+          tagMenuVisible = false;
+          selectedBusinessTag = tagId;
+          render();
+        });
+      }
+
+      function sum(filteredStores, field) {
+        return filteredStores.reduce((acc, store) => acc + (latestEntry(store)[field] || 0), 0);
+      }
+
+      function renderMetrics(summaryStores) {
+        const currency = summaryStores[0]?.currency || "TWD";
+        const revenue = sum(summaryStores, "revenue");
+        const profit = sum(summaryStores, "profit");
+        const shipments = sum(summaryStores, "shipments");
+        const coins = sum(summaryStores, "coins");
+        const businessDate = summaryStores[0] ? latestEntry(summaryStores[0]).date : "-";
+        const tzLabel = timezoneOptions.find((item) => item.value === selectedTimezone)?.label || selectedTimezone;
+
+        metricRevenue.textContent = formatMoney(currency, revenue).replace(/[A-Z]{3}\s?/, "$ ");
+        metricProfit.textContent = formatMoney(currency, profit).replace(/[A-Z]{3}\s?/, "$ ");
+        metricShipments.textContent = shipments.toLocaleString("zh-TW");
+        metricCoins.textContent = `${coins.toLocaleString("zh-TW")} 枚`;
+        businessDateNoteEl.textContent = `摘要帳目 ${tzLabel} | 營業日 ${businessDate}`;
+        updateTimeEl.textContent = `更新時間 2026-03-12 08:51:19`;
+        timezoneSummaryNoteEl.textContent =
+          `目前顯示 ${tzLabel} 店家摘要。下方店家列表仍顯示所有時區店家，並可用分業籤與搜尋條件縮小範圍。`;
+      }
+
+      function renderTagBar() {
+        tagBar.innerHTML = "";
+        businessTags.forEach((tag) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `tag-chip ${selectedBusinessTag === tag.id ? "active" : ""}`;
+          button.textContent = tag.name;
+          bindLongPress(button, tag.id);
+          tagBar.appendChild(button);
+        });
+
+        const addButton = document.createElement("button");
+        addButton.type = "button";
+        addButton.className = "tag-chip add";
+        addButton.textContent = "+ 新增分業籤";
+        addButton.addEventListener("click", () => {
+          const name = window.prompt("請輸入新的分業籤名稱");
+          if (!name) return;
+          const id = `tag-${Date.now()}`;
+          businessTags.push({ id, name });
+          selectedBusinessTag = id;
+          render();
+        });
+        tagBar.appendChild(addButton);
+      }
+
+      function renderTagMenu() {
+        if (!tagMenuVisible || ["all", "untagged"].includes(selectedBusinessTag)) {
+          tagMenu.className = "tag-menu";
+          tagMenu.innerHTML = "";
+          return;
+        }
+
+        const targetTag = businessTags.find((tag) => tag.id === selectedBusinessTag);
+        tagMenu.className = "tag-menu active";
+        tagMenu.innerHTML = `<span>已選擇分類：${targetTag ? targetTag.name : "-"}</span>`;
+
+        const assignButton = document.createElement("button");
+        assignButton.type = "button";
+        assignButton.className = "tag-chip action";
+        assignButton.textContent = assignMode ? "取消指派" : "選取未分類";
+        assignButton.addEventListener("click", toggleAssignMode);
+        tagMenu.appendChild(assignButton);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "tag-chip action";
+        deleteButton.textContent = "刪除分類";
+        deleteButton.addEventListener("click", deleteCurrentTag);
+        tagMenu.appendChild(deleteButton);
+      }
+
+      function renderAssignPanel() {
+        if (!assignMode) {
+          assignPanel.className = "assign-panel";
+          assignPanel.innerHTML = "";
+          return;
+        }
+
+        const targetTag = businessTags.find((tag) => tag.id === selectedBusinessTag);
+        assignPanel.className = "assign-panel active";
+        assignPanel.innerHTML = `
+          <span>指派模式</span>
+          <span>目標分類：${targetTag ? targetTag.name : "-"}</span>
+          <span>未分類店家：${getUnassignedStores().length}</span>
+          <span>已勾選：${selectedStoreIdsForAssign.size}</span>
+          <span>下方列表目前只顯示未分類店家</span>
+        `;
+
+        const applyButton = document.createElement("button");
+        applyButton.type = "button";
+        applyButton.className = "tag-chip primary-action";
+        applyButton.textContent = "指派到目前分類";
+        applyButton.addEventListener("click", () => {
+          if (selectedStoreIdsForAssign.size === 0) {
+            window.alert("請先勾選至少一間未分類店家。");
+            return;
+          }
+
+          stores.forEach((store) => {
+            if (selectedStoreIdsForAssign.has(store.storeId)) {
+              store.businessTagId = selectedBusinessTag;
+            }
+          });
+
+          selectedStoreIdsForAssign.clear();
+          assignMode = false;
+          render();
+        });
+
+        assignPanel.appendChild(applyButton);
+      }
+
+      function renderList(filteredStores) {
+        storeList.innerHTML = "";
+
+        filteredStores.forEach((store) => {
+          const data = latestEntry(store);
+          const grossMargin = data.revenue > 0 ? ((data.profit / data.revenue) * 100).toFixed(2) : "0.00";
+          const businessTagName = businessTags.find((tag) => tag.id === store.businessTagId)?.name || "未分類";
+          const row = document.createElement("article");
+          row.className = `store-row ${assignMode ? "assigning" : ""}`;
+
+          row.innerHTML = `
+            <div class="store-select">
+              ${
+                assignMode && !store.businessTagId
+                  ? `<input type="checkbox" data-store-id="${store.storeId}" ${
+                      selectedStoreIdsForAssign.has(store.storeId) ? "checked" : ""
+                    } />`
+                  : ""
+              }
+            </div>
+            <div class="store-main">
+              <div class="avatar" style="background:${store.color}">${store.initials}</div>
+              <div>
+                <div class="store-name">${store.storeName}</div>
+                <div class="sub">營收: ${data.revenue.toLocaleString("zh-TW")}</div>
+              </div>
+            </div>
+            <div class="cell">
+              <div>毛利: ${data.profit.toLocaleString("zh-TW")}</div>
+              <div class="small">毛利率: ${grossMargin}%</div>
+            </div>
+            <div class="cell">
+              ${
+                storeMetaDisplayMode === "tag"
+                  ? `<div>${businessTagName}</div><div class="small">點上方標題切換</div>`
+                  : `<div>${store.timeZoneOffset}</div><div class="small">${store.settingHour} 結帳</div>`
+              }
+            </div>
+            <div class="tag-column">
+              ${
+                storeMetaDisplayMode === "tag"
+                  ? `<span class="pill">${store.timeZoneId}</span>`
+                  : `<span class="pill">${store.timeZoneId}</span>`
+              }
+            </div>
+            <div class="tag-column">
+              <div class="flag ${store.bookmark === "red" ? "active" : ""}"></div>
+            </div>
+          `;
+
+          storeList.appendChild(row);
+        });
+
+        if (assignMode) {
+          storeList.querySelectorAll("input[data-store-id]").forEach((checkbox) => {
+            checkbox.addEventListener("change", (event) => {
+              const storeId = event.target.getAttribute("data-store-id");
+              if (event.target.checked) {
+                selectedStoreIdsForAssign.add(storeId);
+              } else {
+                selectedStoreIdsForAssign.delete(storeId);
+              }
+              renderAssignPanel();
+            });
+          });
+        }
+      }
+
+      function render() {
+        const filteredStores = getFilteredStores();
+        const summaryStores = getSummaryStores();
+        tabRevenue.classList.toggle("active", selectedTab === "revenue");
+        tabProfit.classList.toggle("active", selectedTab === "profit");
+        metaHeader.textContent = storeMetaDisplayMode === "tag" ? "標籤" : "店務資訊";
+        renderMetrics(summaryStores);
+        renderTagBar();
+        renderTagMenu();
+        renderAssignPanel();
+        renderList(filteredStores);
+      }
+
+      timezoneOptions.forEach((timezone) => {
+        const option = document.createElement("option");
+        option.value = timezone.value;
+        option.textContent = timezone.label;
+        timezoneSelect.appendChild(option);
+      });
+
+      timezoneSelect.value = selectedTimezone;
+      timezoneSelect.addEventListener("change", (event) => {
+        selectedTimezone = event.target.value;
+        render();
+      });
+
+      searchInput.addEventListener("input", render);
+
+      metaHeader.addEventListener("click", () => {
+        storeMetaDisplayMode = storeMetaDisplayMode === "tag" ? "opsInfo" : "tag";
+        render();
+      });
+
+      tabRevenue.addEventListener("click", () => {
+        selectedTab = "revenue";
+        render();
+      });
+
+      tabProfit.addEventListener("click", () => {
+        selectedTab = "profit";
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
